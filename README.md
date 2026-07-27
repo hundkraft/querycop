@@ -87,7 +87,10 @@ revocation propagate to the UI within 60 seconds.
 ### Operational
 
 - **Zero External Dependencies** — pure Go standard library
-- **Stripe Metered Billing** (Pro+) — async flush with idempotency keys; enable with `GATEKEEPER_BILLING_PROVIDER=stripe`
+- **Stripe Metered Billing** — async flush with idempotency keys; enable with
+  `GATEKEEPER_BILLING_PROVIDER=stripe`. Bring your own Stripe account to meter
+  usage of the databases you front; **not license-gated** (available on every
+  tier) and unrelated to how Querycop itself is licensed.
 
 ## Quick Start
 
