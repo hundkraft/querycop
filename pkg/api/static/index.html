@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Querycop</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg1:#0a0a1a;--bg2:#1a1a3e;--bg3:#0d0d2b;--glass:rgba(255,255,255,0.05);--border:rgba(255,255,255,0.1);--text:#e2e8f0;--text-dim:#94a3b8;--green:#10b981;--yellow:#f59e0b;--orange:#f97316;--red:#ef4444;--blue:#3b82f6;--radius:24px}
+
+/* ライトモード用配色 */
+body.light-mode {
+  --bg1:#f8fafc;
+  --bg2:#ffffff;
+  --bg3:#f1f5f9;
+  --glass:rgba(15,23,42,0.04);
+  --border:rgba(15,23,42,0.08);
+  --text:#0f172a;
+  --text-dim:#64748b;
+}
+
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));color:var(--text);min-height:100vh;overflow-x:hidden;position:relative;transition:background 0.3s ease, color 0.3s ease}
+.orb{position:fixed;border-radius:50%;filter:blur(80px);opacity:.35;pointer-events:none;z-index:0;transition:opacity 0.3s ease}
+.orb-1{width:500px;height:500px;background:radial-gradient(circle,#6366f1,transparent);top:-10%;left:-5%;animation:orb1 18s ease-in-out infinite alternate}
+.orb-2{width:400px;height:400px;background:radial-gradient(circle,#a855f7,transparent);bottom:-10%;right:-5%;animation:orb2 22s ease-in-out infinite alternate}
+.orb-3{width:300px;height:300px;background:radial-gradient(circle,#3b82f6,transparent);top:40%;left:50%;animation:orb3 15s ease-in-out infinite alternate}
+@keyframes orb1{0%{transform:translate(0,0) scale(1)}100%{transform:translate(80px,60px) scale(1.2)}}
+@keyframes orb2{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-60px,-80px) scale(1.15)}}
+@keyframes orb3{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-40px,50px) scale(.9)}}
+
+/* ライトモード時の背景オーブの不透明度抑制 */
+body.light-mode .orb {
+  opacity: 0.15;
+}
+
+/* アプリケーションレイアウト設計 */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+.glass{background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:var(--radius);transition:background 0.3s ease, border-color 0.3s ease}
+
+/* サイドバー */
+.sidebar {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  padding: 32px 24px;
+  border-radius: 0;
+  border-top: none;
+  border-bottom: none;
+  border-left: none;
+}
+.sidebar-header {
+  margin-bottom: 36px;
+}
+.sidebar-header h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  background: linear-gradient(135deg,#c7d2fe,#818cf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+body.light-mode .sidebar-header h1 {
+  background: linear-gradient(135deg,#4f46e5,#818cf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.sidebar-header p {
+  color: var(--text-dim);
+  font-size: .875rem;
+  margin-top: 2px;
+}
+.sidebar .tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  margin-bottom: 24px;
+  overflow: visible;
+}
+.sidebar .tab-btn {
+  text-align: left;
+  border-radius: 12px;
+  padding: 14px 18px;
+  flex: none;
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+}
+.sidebar .tab-btn.active {
+  background: rgba(99,102,241,.2);
+  color: #c7d2fe;
+}
+body.light-mode .sidebar .tab-btn.active {
+  background: rgba(79,70,229,.1);
+  color: #4f46e5;
+}
+.sidebar .tab-btn:hover:not(.active) {
+  background: rgba(255,255,255,.03);
+}
+body.light-mode .sidebar .tab-btn:hover:not(.active) {
+  background: rgba(0,0,0,.02);
+}
+.sidebar .tab-btn.locked {
+  opacity: .6;
+  color: var(--text-dim);
+}
+.sidebar .tab-btn.locked::before {
+  content: "\1F512";
+  margin-right: 6px;
+  font-size: .85em;
+}
+.sidebar-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* テーマ切り替えボタン */
+.theme-btn {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: .8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all .2s;
+  width: 100%;
+}
+.theme-btn:hover {
+  background: rgba(255,255,255,.08);
+}
+body.light-mode .theme-btn:hover {
+  background: rgba(0,0,0,.05);
+}
+
+/* メインコンテンツ */
+.main-content {
+  flex: 1;
+  min-width: 0;
+  padding: 32px;
+  overflow-y: auto;
+}
+
+header{padding:20px 28px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+header h2{font-size:1.25rem;font-weight:600}
+.header-right{display:flex;align-items:center;gap:16px}
+.status{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text-dim)}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.status-dot.off{background:var(--red);box-shadow:0 0 8px var(--red)}
+.badge{background:linear-gradient(135deg,#6366f1,#818cf8);color:#fff;font-size:.75rem;font-weight:600;padding:4px 12px;border-radius:20px;white-space:nowrap}
+
+/* モバイルメニューボタン */
+.menu-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  flex-direction: column;
+  gap: 5px;
+  width: 24px;
+  height: 24px;
+  justify-content: center;
+}
+.menu-toggle .bar {
+  width: 100%;
+  height: 2px;
+  background-color: var(--text);
+  transition: all 0.3s;
+}
+
+#cards{display:grid;gap:16px}
+.card{padding:24px;transition:transform .2s,box-shadow .2s,background 0.3s ease;animation:fadeIn .35s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+body.light-mode .card:hover{box-shadow:0 8px 32px rgba(15,23,42,.08)}
+.card.removing{animation:fadeOut .35s ease forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-12px)}}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.card-meta{flex:1;min-width:0}
+.card-id{font-family:'SF Mono',SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;font-size:.7rem;color:var(--text-dim);margin-bottom:8px;word-break:break-all}
+
+/* クエリ折りたたみ用コンテナ & ボックス */
+.query-container {
+  position: relative;
+  margin: 10px 0;
+}
+.query-box{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:.85rem;line-height:1.6;max-height:120px;transition:max-height 0.3s ease;position:relative}
+body.light-mode .query-box{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.06)}
+.query-box.expanded{max-height:1000px}
+.query-box code{font-family:'SF Mono',SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;color:var(--text);white-space:pre-wrap;word-break:break-all}
+.query-fade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 40px;
+  background: linear-gradient(to top, #131332, transparent); /* --bg2 相当 */
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.3s ease;
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+body.light-mode .query-fade {
+  background: linear-gradient(to top, #ffffff, transparent);
+}
+.query-box.expanded + .query-fade {
+  opacity: 0;
+}
+.query-toggle-btn {
+  background: transparent;
+  border: none;
+  color: var(--blue);
+  font-size: .75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 0 2px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+.query-toggle-btn:hover {
+  text-decoration: underline;
+}
+
+.kw-danger{color:#f87171;font-weight:600}
+body.light-mode .kw-danger{color:#ef4444}
+.kw-table{color:#22d3ee}
+body.light-mode .kw-table{color:#0284c7}
+.kw-misc{color:#a78bfa}
+body.light-mode .kw-misc{color:#7c3aed}
+.risk-badge{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+.risk-circle{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;border:2px solid}
+.risk-label{font-size:.65rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.risk-low .risk-circle{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.1)}
+.risk-low .risk-label{color:var(--green)}
+.risk-med .risk-circle{border-color:var(--yellow);color:var(--yellow);background:rgba(245,158,11,.1)}
+.risk-med .risk-label{color:var(--yellow)}
+.risk-high .risk-circle{border-color:var(--orange);color:var(--orange);background:rgba(249,115,22,.1)}
+.risk-high .risk-label{color:var(--orange)}
+.risk-crit .risk-circle{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.12);animation:pulse 1.5s ease-in-out infinite}
+.risk-crit .risk-label{color:var(--red)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 0 10px rgba(239,68,68,0)}}
+.reason{font-style:italic;color:var(--text-dim);font-size:.8rem;margin:6px 0}
+.card-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px}
+.card-info{display:flex;gap:16px;font-size:.75rem;color:var(--text-dim);flex-wrap:wrap}
+.card-actions{display:flex;gap:8px}
+.btn{border:none;padding:8px 20px;border-radius:12px;font-size:.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .2s;color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-approve{background:linear-gradient(135deg,#10b981,#059669)}
+.btn-approve:not(:disabled):hover{box-shadow:0 0 20px rgba(16,185,129,.4);transform:translateY(-1px)}
+.btn-reject{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.btn-reject:not(:disabled):hover{box-shadow:0 0 20px rgba(239,68,68,.4);transform:translateY(-1px)}
+.btn-revoke{background:linear-gradient(135deg,#f97316,#ea580c)}
+.btn-revoke:not(:disabled):hover{box-shadow:0 0 20px rgba(249,115,22,.4);transform:translateY(-1px)}
+.btn-submit{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.btn-submit:not(:disabled):hover{box-shadow:0 0 20px rgba(59,130,246,.4);transform:translateY(-1px)}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 24px;text-align:center}
+.empty-icon{font-size:3.5rem;margin-bottom:16px;opacity:.6}
+.empty h2{font-size:1.25rem;margin-bottom:6px}
+.empty p{color:var(--text-dim);font-size:.875rem}
+
+.lock-card{padding:48px 32px;text-align:center;animation:fadeIn .35s ease}
+.lock-card .lock-icon{font-size:3rem;margin-bottom:16px;opacity:.7}
+.lock-card h2{font-size:1.25rem;margin-bottom:6px;color:#c7d2fe}
+body.light-mode .lock-card h2{color:#4f46e5}
+.lock-card .lock-feature{font-weight:700;color:var(--text)}
+.lock-card .lock-tier{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:10px;font-size:.7rem;font-weight:600;background:linear-gradient(135deg,#6366f1,#818cf8);color:#fff;vertical-align:middle}
+.lock-card .lock-desc{color:var(--text-dim);font-size:.9rem;margin:10px auto 22px;max-width:420px;line-height:1.5}
+.lock-card .lock-cta{display:inline-block;background:linear-gradient(135deg,#6366f1,#818cf8);color:#fff;padding:10px 24px;border-radius:14px;font-size:.85rem;font-weight:600;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.lock-card .lock-cta:hover{transform:translateY(-1px);box-shadow:0 0 20px rgba(99,102,241,.4)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.audit-filters{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.audit-filters select,.audit-filters input{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:8px 12px;font-size:.8rem}
+body.light-mode .audit-filters select,body.light-mode .audit-filters input{background:#fff}
+.audit-filters select:focus,.audit-filters input:focus{outline:none;border-color:rgba(99,102,241,.5)}
+.audit-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.8rem}
+.audit-table thead th{text-align:left;padding:10px 12px;color:var(--text-dim);font-weight:600;text-transform:uppercase;letter-spacing:.5px;font-size:.7rem;border-bottom:1px solid var(--border)}
+.audit-table tbody tr{transition:background .2s}
+.audit-table tbody tr:hover{background:rgba(255,255,255,.03)}
+body.light-mode .audit-table tbody tr:hover{background:rgba(0,0,0,.01)}
+.audit-table td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+body.light-mode .audit-table td{border-bottom-color:rgba(0,0,0,.03)}
+.audit-table .q-cell{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:.75rem}
+.evt-badge{display:inline-block;padding:2px 8px;border-radius:8px;font-size:.7rem;font-weight:600}
+.evt-passthrough{background:rgba(99,102,241,.15);color:#a5b4fc}
+body.light-mode .evt-passthrough{background:rgba(79,70,229,.1);color:#4f46e5}
+.evt-blocked{background:rgba(245,158,11,.15);color:var(--yellow)}
+.evt-approved,.evt-policy_allow,.evt-auto_approved{background:rgba(16,185,129,.15);color:var(--green)}
+.evt-rejected,.evt-policy_deny,.evt-timeout{background:rgba(239,68,68,.15);color:var(--red)}
+.audit-empty{text-align:center;padding:40px;color:var(--text-dim)}
+.jit-form{display:grid;gap:12px;margin-bottom:24px}
+.jit-form label{font-size:.8rem;color:var(--text-dim);font-weight:600}
+.jit-form input,.jit-form select,.jit-form textarea{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:10px 14px;font-size:.85rem;font-family:inherit}
+body.light-mode .jit-form input,body.light-mode .jit-form select,body.light-mode .jit-form textarea{background:#fff}
+.jit-form input:focus,.jit-form select:focus,.jit-form textarea:focus{outline:none;border-color:rgba(99,102,241,.5)}
+.jit-form textarea{resize:vertical;min-height:60px}
+.jit-form .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.jit-section{margin-bottom:24px}
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.metric-card{padding:20px;text-align:center}
+.metric-card .metric-value{font-size:2rem;font-weight:700;margin-bottom:4px;background:linear-gradient(135deg,#c7d2fe,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+body.light-mode .metric-card .metric-value{background:linear-gradient(135deg,#4f46e5,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.metric-card .metric-label{font-size:.75rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.policy-chart{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:20px}
+.policy-bar{display:flex;flex-direction:column;align-items:center;gap:8px}
+.policy-bar-fill{width:40px;border-radius:8px 8px 0 0;min-height:4px;transition:height .3s ease}
+.policy-bar-label{font-size:.7rem;color:var(--text-dim);text-align:center;max-width:80px;word-break:break-all}
+.policy-bar-count{font-size:.8rem;font-weight:600}
+.policy-legend{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:.75rem;color:var(--text-dim)}
+.policy-legend-item{display:flex;align-items:center;gap:4px}
+.policy-legend-dot{width:10px;height:10px;border-radius:50%}
+.jit-section h3{font-size:1rem;font-weight:600;margin-bottom:12px;color:#c7d2fe}
+body.light-mode .jit-section h3{color:#4f46e5}
+.jit-card{padding:18px;margin-bottom:12px;animation:fadeIn .35s ease}
+.jit-card .jit-card-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.jit-card .jit-card-id{font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:.7rem;color:var(--text-dim)}
+.jit-card .jit-card-role{font-size:.75rem;font-weight:600;padding:2px 10px;border-radius:8px;background:rgba(99,102,241,.15);color:#a5b4fc}
+body.light-mode .jit-card .jit-card-role{background:rgba(79,70,229,.1);color:#4f46e5}
+.jit-card .jit-card-body{font-size:.85rem;margin-bottom:8px}
+.jit-card .jit-card-body .jit-field{margin-bottom:4px}
+.jit-card .jit-card-body .jit-field span{color:var(--text-dim);font-size:.75rem;margin-right:6px}
+.jit-card .jit-card-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.jit-card .jit-card-footer .jit-meta{font-size:.75rem;color:var(--text-dim)}
+.jit-countdown{font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:.8rem;font-weight:600}
+.jit-countdown.warn{color:var(--yellow)}
+.jit-countdown.danger{color:var(--red)}
+.modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);z-index:2000;display:flex;align-items:center;justify-content:center;animation:fadeIn .2s ease}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:32px;max-width:480px;width:90%;position:relative}
+.modal h3{font-size:1.1rem;margin-bottom:16px;color:#c7d2fe}
+body.light-mode .modal h3{color:#4f46e5}
+.modal .cred-box{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:16px;margin-bottom:16px;font-family:'SF Mono',SFMono-Regular,Consolas,monospace;font-size:.85rem;line-height:1.8;word-break:break-all}
+body.light-mode .modal .cred-box{background:rgba(15,23,42,.03);border-color:rgba(15,23,42,.08)}
+.modal .cred-label{color:var(--text-dim);font-size:.75rem;margin-bottom:2px}
+.modal .cred-value{color:var(--green);font-weight:600}
+.modal .modal-warn{color:var(--yellow);font-size:.75rem;margin-bottom:16px;font-style:italic}
+.modal .btn-close{background:rgba(255,255,255,.1);border:1px solid var(--border);color:var(--text);padding:8px 24px;border-radius:12px;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .2s}
+body.light-mode .modal .btn-close{background:rgba(0,0,0,.05)}
+.modal .btn-close:hover{background:rgba(255,255,255,.15)}
+body.light-mode .modal .btn-close:hover{background:rgba(0,0,0,.08)}
+#toasts{position:fixed;top:20px;right:20px;z-index:3000;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:14px;font-size:.8rem;font-weight:500;color:#fff;animation:toastIn .3s ease;backdrop-filter:blur(12px)}
+.toast.out{animation:toastOut .3s ease forwards}
+.toast-ok{background:rgba(16,185,129,.85);border:1px solid rgba(16,185,129,.3)}
+.toast-err{background:rgba(239,68,68,.85);border:1px solid rgba(239,68,68,.3)}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(40px)}}
+
+/* モバイル/タブレット レスポンシブ設計 (1024px 以下) */
+@media(max-width:1024px){
+.app-layout {
+  flex-direction: column;
+}
+.sidebar {
+  position: fixed;
+  left: -280px;
+  top: 0;
+  z-index: 1000;
+  transition: left 0.3s ease;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--bg2);
+  backdrop-filter: blur(20px);
+}
+.sidebar.open {
+  left: 0;
+}
+.sidebar-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,.6);
+  backdrop-filter: blur(4px);
+  z-index: 999;
+  display: none;
+}
+.sidebar-overlay.open {
+  display: block;
+}
+.main-content {
+  padding: 20px 16px;
+}
+.menu-toggle {
+  display: flex;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  padding: 16px 20px;
+}
+}
+
+/* スマホ レスポンシブ設計 (768px 以下) */
+@media(max-width:768px){
+header h2 {
+  font-size: 1.1rem;
+}
+.card{padding:18px}
+.risk-circle{width:46px;height:46px;font-size:.95rem}
+.btn{padding:7px 14px;font-size:.75rem}
+.jit-form .form-row{grid-template-columns:1fr}
+
+/* 監査ログテーブルのカード変形化 */
+.audit-table, .audit-table thead, .audit-table tbody, .audit-table th, .audit-table td, .audit-table tr {
+  display: block;
+}
+.audit-table thead {
+  display: none;
+}
+.audit-table tr {
+  background: rgba(0,0,0,0.25);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  padding: 16px;
+}
+body.light-mode .audit-table tr {
+  background: rgba(15,23,42,0.02);
+}
+.audit-table td {
+  border: none;
+  padding: 8px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+body.light-mode .audit-table td {
+  border-bottom-color: rgba(15,23,42,0.03);
+}
+.audit-table td:last-child {
+  border-bottom: none;
+}
+.audit-table td::before {
+  content: attr(data-label);
+  font-weight: 600;
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.audit-table .q-cell {
+  max-width: 100%;
+  white-space: normal;
+  text-align: right;
+}
+}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- モバイルメニュー用オーバーレイ -->
+<div class="sidebar-overlay" id="sidebarOverlay" data-act="close-menu"></div>
+
+<div class="app-layout">
+  <!-- 左サイドバー -->
+  <aside class="sidebar glass" id="sidebar">
+    <div class="sidebar-header">
+      <h1>Querycop</h1>
+      <p>Query Approval Dashboard</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab-name="pending" data-act="tab">Pending Queries</button>
+      <button class="tab-btn" data-tab-name="audit" data-act="tab">Audit Log</button>
+      <button class="tab-btn" data-tab-name="jit" data-feature="jit" data-act="tab">JIT Access</button>
+      <button class="tab-btn" data-tab-name="metrics" data-feature="prometheus_metrics" data-act="tab">Metrics</button>
+    </div>
+    <div class="sidebar-footer">
+      <button class="theme-btn" data-act="toggle-theme" id="themeToggleBtn">
+        <span class="theme-icon">🌙</span> <span class="theme-text">Dark Mode</span>
+      </button>
+      <div id="licenseSlot" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap"></div>
+      <div id="authStatus" style="font-size:.85rem;color:var(--text-dim)"></div>
+    </div>
+  </aside>
+
+  <!-- 右メインコンテンツ -->
+  <main class="main-content">
+    <header class="glass">
+      <div class="header-left">
+        <!-- モバイル用メニュー展開ボタン -->
+        <button class="menu-toggle" id="menuToggle" data-act="toggle-menu" aria-label="Toggle Menu">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+        </button>
+        <h2 id="currentTabTitle">Pending Queries</h2>
+      </div>
+      <div class="header-right">
+        <span class="status"><span class="status-dot" id="statusDot"></span><span id="statusText">Connecting...</span></span>
+        <span class="badge" id="countBadge">0 pending</span>
+      </div>
+    </header>
+
+    <!-- 各種タブコンテンツ -->
+    <div id="tab-pending" class="tab-content active">
+      <div id="cards"></div>
+    </div>
+    <div id="tab-audit" class="tab-content">
+      <div class="audit-filters glass" style="padding:16px;margin-bottom:16px;border-radius:16px">
+        <select id="auditTypeFilter">
+          <option value="">All Events</option>
+          <option value="passthrough">Passthrough</option>
+          <option value="blocked">Blocked</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="timeout">Timeout</option>
+          <option value="policy_deny">Policy Deny</option>
+          <option value="policy_allow">Policy Allow</option>
+          <option value="auto_approved">Auto Approved</option>
+          <option value="break_glass">Break-Glass</option>
+          <option value="data_guard_violation">Data Guard Violation</option>
+        </select>
+        <input id="auditUserFilter" type="text" placeholder="Filter by user..." />
+      </div>
+      <div class="glass" style="padding:16px;border-radius:16px;overflow-x:auto">
+        <table class="audit-table">
+          <thead><tr><th>Time</th><th>Event</th><th>User</th><th>Query</th><th>Score</th><th>Decision</th></tr></thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+        <div id="auditEmpty" class="audit-empty" style="display:none">No audit log entries found</div>
+      </div>
+    </div>
+    <div id="tab-jit" class="tab-content">
+      <div class="jit-section">
+        <h3>Request Access</h3>
+        <div class="glass" style="padding:20px;border-radius:16px">
+          <div class="jit-form" id="jitForm">
+            <div class="form-row">
+              <div><label for="jitRequester">Requester</label><input id="jitRequester" type="text" placeholder="Your username" /></div>
+              <div><label for="jitRole">Role</label><select id="jitRole"><option value="read_only">Read Only</option><option value="junior_dev" selected>Junior Dev</option><option value="senior_dev">Senior Dev</option><option value="admin">Admin</option></select></div>
+            </div>
+            <div><label for="jitReason">Reason</label><textarea id="jitReason" placeholder="Why do you need access?"></textarea></div>
+            <div class="form-row">
+              <div><label for="jitTTL">Duration</label><select id="jitTTL"><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600" selected>1 hour</option><option value="7200">2 hours</option><option value="14400">4 hours</option><option value="28800">8 hours</option></select></div>
+              <div style="display:flex;align-items:flex-end"><button class="btn btn-submit" data-act="jit-submit" style="width:100%;justify-content:center">Submit Request</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="jit-section">
+        <h3>Pending Requests</h3>
+        <div id="jitPending"></div>
+      </div>
+      <div class="jit-section">
+        <h3>Active Sessions</h3>
+        <div id="jitActive"></div>
+      </div>
+    </div>
+    <div id="tab-metrics" class="tab-content">
+      <div class="metrics-grid" id="metricsCards"></div>
+      <div class="jit-section">
+        <h3>Policy Decisions</h3>
+        <div class="glass" style="padding:20px;border-radius:16px">
+          <div class="policy-chart" id="policyChart"></div>
+          <div class="policy-legend" id="policyLegend"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="toasts"></div>
+<div id="modalContainer"></div>
+<script src="/dashboard.js"></script>
+</body>
+</html>

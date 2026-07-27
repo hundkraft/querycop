@@ -1,0 +1,20 @@
+[
+  {
+    "url": "https://hooks.slack.com/services/xxx",
+    "min_risk_score": 0,
+    "events": ["query.blocked", "query.approved", "query.rejected"]
+  },
+  {
+    "url": "https://events.pagerduty.com/v2/enqueue",
+    "headers": {"Authorization": "Token token=YOUR_PAGERDUTY_KEY"},
+    "min_risk_score": 90,
+    "events": ["query.blocked"],
+    "timeout_seconds": 5
+  },
+  {
+    "url": "https://your-jira.atlassian.net/rest/webhooks/1.0/webhook",
+    "headers": {"Authorization": "Basic BASE64_ENCODED"},
+    "min_risk_score": 80,
+    "events": ["query.blocked", "query.rejected"]
+  }
+]

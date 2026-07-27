@@ -1,0 +1,70 @@
+# WIRING-4: minimize Docker build context.
+# Without this file, `docker build .` shipped the entire repo to the daemon
+# (including landing-page/node_modules — hundreds of MB and tens of thousands
+# of files), which made local builds painfully slow and risked leaking
+# .git or scratch test data into the layer cache.
+
+# VCS metadata
+.git
+.gitattributes
+.gitignore
+.github
+
+# Local agent / editor scratch
+.claude
+.agents
+
+# Docs that aren't shipped in the binary image
+docs
+internal documentation
+README.md
+CONTRIBUTING.md
+SECURITY.md
+CLAUDE.md
+
+# Local-only compose overrides + helper scripts
+docker-compose.test.yml
+docker-compose.override.yml
+scripts
+
+# Build outputs (we re-build inside the container)
+querycop
+querycop-cli
+*.exe
+*.test
+*.test.exe
+coverage.out
+*.prof
+
+# The landing page is a separate git repo (hundkraft/querycop-lp)
+# vendored as a sibling directory locally. It must NOT enter the
+# Querycop binary image.
+landing-page
+
+# Node / Python tooling
+node_modules
+__pycache__
+*.pyc
+.venv
+venv
+
+# Editor / OS scratch
+.idea
+.vscode
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Local secrets — never bake them into the build context. demo/ instructs
+# operators to put a real LLM API key in demo/.env, and the demo compose file
+# builds with the repo root as context (Dockerfile does `COPY . .`), so without
+# this the key lands in the builder layer.
+.env
+*.env
+demo/.env
+
+# Misc
+*.log
+*.bak

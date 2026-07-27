@@ -1,0 +1,29 @@
+# Default: let git auto-detect text vs binary.
+* text=auto
+
+# Go source and generated files must use LF everywhere. Without this,
+# Windows contributors commit CRLF and `gofmt -s -l` on Linux CI flags
+# every file as dirty.
+*.go text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+
+# Shell scripts must stay LF to be executable on Linux.
+*.sh text eol=lf
+
+# YAML / JSON / Markdown — LF for consistency with CI tooling.
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Dockerfile & Makefile need LF.
+Dockerfile text eol=lf
+Makefile text eol=lf
+
+# PowerShell scripts: CRLF + (in-file) UTF-8 BOM. PowerShell 5.1 reads
+# BOM-less files as ANSI, which corrupts the Japanese comments in
+# scripts/test-docker.ps1 and silently breaks its param binding (the
+# wrapper then tests only the repo-root package). Never rewrite .ps1
+# files with byte-oriented tools (bash sed -i strips the BOM).
+*.ps1 text eol=crlf

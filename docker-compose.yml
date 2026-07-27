@@ -1,0 +1,61 @@
+services:
+  # テスト用のダミーPostgreSQLサーバ
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: testuser
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_DB: testdb
+    ports:
+      # Loopback-only: this quickstart uses well-known dev credentials,
+      # so nothing here may be reachable from beyond this machine.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testuser -d testdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  querycop:
+    build: .
+    ports:
+      # Loopback-only by default (see the ADMIN_API_KEY note below — the
+      # quickstart ships a well-known dev token, so the admin API must
+      # not be LAN-reachable). To expose Querycop beyond this machine,
+      # change the host binds here AND set a strong ADMIN_API_KEY:
+      #   ADMIN_API_KEY=$(openssl rand -hex 16) docker compose up -d
+      - "127.0.0.1:15432:5432"
+      - "127.0.0.1:8080:8080"
+    environment:
+      GATEKEEPER_LISTEN_ADDR: "0.0.0.0"
+      GATEKEEPER_LISTEN_PORT: "5432"
+      GATEKEEPER_BACKEND_HOST: postgres
+      GATEKEEPER_BACKEND_PORT: "5432"
+      GATEKEEPER_API_PORT: "8080"
+      GATEKEEPER_APPROVAL_TIMEOUT: "30"
+      GATEKEEPER_RATE_LIMIT: "100"
+      # AI risk analysis (uncomment and set to enable):
+      # AI_PROVIDER: "openai"        # openai / anthropic / gemini / ollama
+      # AI_API_KEY: ""               # API key (not needed for ollama)
+      # AI_ENDPOINT: ""              # Custom endpoint (optional)
+      #
+      # Admin API auth is REQUIRED — Querycop refuses to start without it
+      # (fail-closed; see docs/configuration.md). The default below is a
+      # well-known DEV-ONLY value so the quickstart works out of the box.
+      # Override it for anything reachable beyond your machine:
+      #   ADMIN_API_KEY=$(openssl rand -hex 16) docker compose up -d
+      ADMIN_API_KEY: "${ADMIN_API_KEY:-querycop-local-dev-key}"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:

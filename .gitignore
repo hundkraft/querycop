@@ -1,0 +1,109 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+/querycop
+/querycop-cli
+bin/
+dist/
+build/
+
+# Go
+*.out
+coverage.txt
+coverage.html
+*.prof
+*.pprof
+
+# Cache
+.cache/
+*.cache
+
+# IDE / Editor
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Runtime data (audit logs, session recordings, etc.)
+*.pid
+audit-*.jsonl
+session-*.jsonl
+/data/
+pgdata/
+
+# Secrets & credentials (must never be committed)
+.env
+.env.*
+!.env.example
+*.env
+secrets/
+credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+*token*
+.github-token
+auth.json
+*.credentials
+
+# Local config overrides (keep *.example as templates)
+masking.json
+policies.json
+policy.json
+webhooks.json
+
+# Local test / dev-only artifacts — must never be committed (code-review 2026-06-22).
+# docker-compose.override.yml is auto-loaded by `docker compose`; the local one
+# carries a bundled test license + a known breakglass token, so committing it would
+# change every quickstart's security posture. generate_test_license.go is a root
+# package main test helper. license.token is the generated dev token (also matched
+# by *token* above; listed for clarity).
+/docker-compose.override.yml
+/generate_test_license.go
+/license.token
+/scratch/
+
+# Landing page (separate repo: hundkraft/querycop-lp)
+landing-page/
+
+# Docs site (website/ = Astro + Starlight, docs.querycop.com)
+# node_modules/ and dist/ are matched by the global rules above; listed
+# explicitly per docs-site-plan §6. src/content/docs/ is GENERATED at build
+# time from the sanitized OSS snapshot (prebuild copies docs there) — it must
+# never be committed (it would be a second, un-gated copy of public docs that
+# could drift from the export-community.sh sanitize boundary).
+website/node_modules/
+website/dist/
+website/.astro/
+website/src/content/docs/
+website/public/docs/
+.docs-snapshot/
+
+# Claude Code — machine-specific / generated
+.claude/worktrees/
+.claude/settings.local.json
+.claude/*.local.*
+.claude/todos/
+.claude/shell-snapshots/
+# Only keep custom agent definitions; skip downloaded skills
+.claude/skills/
+
+# Agent skills (machine-specific downloaded content)
+.agents/
+skills-lock.json
+
+# Node modules (if any)
+node_modules/

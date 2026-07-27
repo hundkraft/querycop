@@ -1,0 +1,235 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "querycop.fullname" . }}
+  labels:
+    app: {{ include "querycop.name" . }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "querycop.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "querycop.name" . }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ include "querycop.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: proxy
+              containerPort: {{ .Values.proxy.listenPort }}
+            - name: api
+              containerPort: {{ .Values.api.port }}
+          env:
+            - name: GATEKEEPER_LISTEN_ADDR
+              value: "0.0.0.0"
+            - name: GATEKEEPER_LISTEN_PORT
+              value: "{{ .Values.proxy.listenPort }}"
+            - name: GATEKEEPER_BACKEND_HOST
+              value: "{{ .Values.backend.host }}"
+            - name: GATEKEEPER_BACKEND_PORT
+              value: "{{ .Values.backend.port }}"
+            - name: GATEKEEPER_DB_TYPE
+              value: "{{ .Values.backend.dbType }}"
+            - name: GATEKEEPER_API_PORT
+              value: "{{ .Values.api.port }}"
+            - name: GATEKEEPER_APPROVAL_TIMEOUT
+              value: "{{ .Values.proxy.approvalTimeout }}"
+            - name: GATEKEEPER_RATE_LIMIT
+              value: "{{ .Values.proxy.rateLimit }}"
+            {{- if .Values.api.adminApiKey }}
+            - name: ADMIN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: admin-api-key
+            {{- end }}
+            {{- if .Values.api.externalUrl }}
+            - name: GATEKEEPER_EXTERNAL_URL
+              value: "{{ .Values.api.externalUrl }}"
+            {{- end }}
+            {{- if .Values.api.corsOrigin }}
+            - name: GATEKEEPER_CORS_ORIGIN
+              value: "{{ .Values.api.corsOrigin }}"
+            {{- end }}
+            {{- if .Values.ai.provider }}
+            - name: AI_PROVIDER
+              value: "{{ .Values.ai.provider }}"
+            {{- if .Values.ai.apiKey }}
+            - name: AI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: ai-api-key
+            {{- end }}
+            {{- if .Values.ai.endpoint }}
+            - name: AI_ENDPOINT
+              value: "{{ .Values.ai.endpoint }}"
+            {{- end }}
+            {{- if .Values.ai.model }}
+            - name: AI_MODEL
+              value: "{{ .Values.ai.model }}"
+            {{- end }}
+            {{- if .Values.ai.systemPrompt }}
+            - name: AI_SYSTEM_PROMPT
+              value: {{ .Values.ai.systemPrompt | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.tls.proxyTls }}
+            - name: GATEKEEPER_PROXY_TLS_CERT
+              value: /tls/tls.crt
+            - name: GATEKEEPER_PROXY_TLS_KEY
+              value: /tls/tls.key
+            {{- end }}
+            {{- if .Values.oidc.enabled }}
+            - name: GATEKEEPER_OIDC_ISSUER
+              value: "{{ .Values.oidc.issuer }}"
+            - name: GATEKEEPER_OIDC_CLIENT_ID
+              value: "{{ .Values.oidc.clientId }}"
+            {{- if .Values.oidc.clientSecret }}
+            - name: GATEKEEPER_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: oidc-client-secret
+            {{- end }}
+            - name: GATEKEEPER_OIDC_REDIRECT_URI
+              value: "{{ .Values.oidc.redirectUri }}"
+            - name: GATEKEEPER_OIDC_ROLE_CLAIM
+              value: "{{ .Values.oidc.roleClaim }}"
+            {{- end }}
+            {{- if eq .Values.cluster.mode "redis" }}
+            - name: GATEKEEPER_CLUSTER_MODE
+              value: redis
+            - name: GATEKEEPER_REDIS_ADDR
+              value: "{{ .Values.cluster.redis.addr }}"
+            {{- if .Values.cluster.redis.password }}
+            - name: GATEKEEPER_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: redis-password
+            {{- end }}
+            - name: GATEKEEPER_REDIS_DB
+              value: "{{ .Values.cluster.redis.db }}"
+            - name: GATEKEEPER_REDIS_KEY_PREFIX
+              value: "{{ .Values.cluster.redis.keyPrefix }}"
+            {{- end }}
+            - name: GATEKEEPER_BREAKGLASS_MAX_TTL
+              value: "{{ .Values.breakGlass.maxTtl }}"
+            {{- if .Values.breakGlass.token }}
+            - name: GATEKEEPER_BREAKGLASS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: breakglass-token
+            {{- end }}
+            {{- if .Values.persistence.auditFile }}
+            - name: GATEKEEPER_AUDIT_FILE
+              value: "{{ .Values.persistence.auditFile }}"
+            {{- end }}
+            {{- if .Values.persistence.sessionFile }}
+            - name: GATEKEEPER_SESSION_FILE
+              value: "{{ .Values.persistence.sessionFile }}"
+            {{- end }}
+            {{- if ne (toString .Values.persistence.auditRetentionDays) "" }}
+            - name: GATEKEEPER_AUDIT_RETENTION_DAYS
+              value: {{ .Values.persistence.auditRetentionDays | quote }}
+            {{- end }}
+            - name: GATEKEEPER_SESSION_MAX
+              value: "{{ .Values.persistence.sessionMax }}"
+            {{- if and .Values.billing.provider (ne .Values.billing.provider "none") }}
+            - name: GATEKEEPER_BILLING_PROVIDER
+              value: "{{ .Values.billing.provider }}"
+            {{- if .Values.billing.stripeApiKey }}
+            - name: GATEKEEPER_STRIPE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: stripe-api-key
+            {{- end }}
+            {{- if .Values.billing.stripMeterId }}
+            - name: GATEKEEPER_STRIPE_METER_ID
+              value: "{{ .Values.billing.stripMeterId }}"
+            {{- end }}
+            - name: GATEKEEPER_BILLING_CUSTOMER_ID
+              value: "{{ .Values.billing.customerId }}"
+            {{- end }}
+            {{- if .Values.slack.webhookUrl }}
+            - name: GATEKEEPER_SLACK_WEBHOOK_URL
+              value: "{{ .Values.slack.webhookUrl }}"
+            - name: GATEKEEPER_SLACK_MODE
+              value: "{{ .Values.slack.mode }}"
+            {{- if .Values.slack.signingSecret }}
+            - name: GATEKEEPER_SLACK_SIGNING_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: slack-signing-secret
+            {{- end }}
+            {{- end }}
+            {{- if .Values.masking.file }}
+            - name: GATEKEEPER_MASKING_FILE
+              value: "{{ .Values.masking.file }}"
+            {{- end }}
+            {{- if .Values.rbac.policyFile }}
+            - name: GATEKEEPER_POLICY_FILE
+              value: "{{ .Values.rbac.policyFile }}"
+            {{- end }}
+            {{- if .Values.license.existingSecret }}
+            - name: QUERYGUARD_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.license.existingSecret }}
+                  key: {{ .Values.license.existingSecretKey | default "license" }}
+            {{- else if .Values.license.value }}
+            - name: QUERYGUARD_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "querycop.fullname" . }}-license
+                  key: license
+            {{- end }}
+          {{- if .Values.healthcheck.enabled }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: api
+            initialDelaySeconds: {{ .Values.healthcheck.initialDelaySeconds }}
+            periodSeconds: {{ .Values.healthcheck.periodSeconds }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: api
+            initialDelaySeconds: {{ .Values.healthcheck.initialDelaySeconds }}
+            periodSeconds: {{ .Values.healthcheck.periodSeconds }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- if .Values.persistence.auditFile }}
+            - name: data
+              mountPath: /data
+            {{- end }}
+            {{- if or .Values.tls.enabled .Values.tls.proxyTls }}
+            - name: tls
+              mountPath: /tls
+              readOnly: true
+            {{- end }}
+      volumes:
+        {{- if .Values.persistence.auditFile }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-data
+        {{- end }}
+        {{- if or .Values.tls.enabled .Values.tls.proxyTls }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.certSecret }}
+        {{- end }}

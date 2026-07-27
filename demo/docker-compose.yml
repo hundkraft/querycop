@@ -1,0 +1,64 @@
+# Querycop 90-second demo stack.
+#
+# Postgres (seeded) + Querycop proxy (Community image, built from the repo
+# Dockerfile). One command stands up everything needed to record a short
+# product walkthrough. See README.md.
+#
+# Loopback-only binds + well-known dev credentials: nothing here is reachable
+# from beyond this machine. Do NOT use this compose file in production.
+name: querycop-demo
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: demo
+      # Well-known throwaway dev credential, same as the root quickstart compose.
+      # Do not reuse anywhere reachable.
+      POSTGRES_PASSWORD: testpassword
+      POSTGRES_DB: shop
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d shop"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  querycop:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      # Host ports are overridable because 15432/8080 are commonly already taken
+      # (another Postgres, a local web app). If `docker compose up` fails with
+      # "port is already allocated", pick free ones:
+      #   DEMO_PROXY_PORT=15433 DEMO_API_PORT=8081 docker compose up -d
+      - "127.0.0.1:${DEMO_PROXY_PORT:-15432}:5432" # SQL proxy — point psql/DBeaver here
+      - "127.0.0.1:${DEMO_API_PORT:-8080}:8080"    # approval dashboard
+    environment:
+      GATEKEEPER_LISTEN_ADDR: "0.0.0.0"
+      GATEKEEPER_LISTEN_PORT: "5432"
+      GATEKEEPER_BACKEND_HOST: postgres
+      GATEKEEPER_BACKEND_PORT: "5432"
+      GATEKEEPER_API_PORT: "8080"
+      # Long timeout so a blocked query waits patiently while you narrate and
+      # approve it on camera (default is 30s).
+      GATEKEEPER_APPROVAL_TIMEOUT: "120"
+      # Dev-only admin key so the dashboard works out of the box. This stack is
+      # loopback-only; never reuse this value anywhere reachable.
+      ADMIN_API_KEY: "${ADMIN_API_KEY:-querycop-demo-key}"
+      # AI risk scoring (optional). Set these in demo/.env to show a real LLM
+      # score on camera. Left empty, the firewall still blocks and queues the
+      # query for approval — you just won't see an AI score. See README "AI".
+      AI_PROVIDER: "${AI_PROVIDER:-openai}"
+      AI_API_KEY: "${AI_API_KEY:-}"
+      AI_ENDPOINT: "${AI_ENDPOINT:-}"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy

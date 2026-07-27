@@ -1,0 +1,47 @@
+{
+  "roles": {
+    "read_only": {
+      "allowed_actions": ["SELECT"],
+      "denied_actions": ["INSERT", "UPDATE", "DELETE", "DDL"],
+      "auto_approve_threshold": 0,
+      "max_jit_ttl_seconds": 0
+    },
+    "junior_dev": {
+      "allowed_actions": ["SELECT", "INSERT"],
+      "require_approval_actions": ["UPDATE", "DELETE", "DDL"],
+      "auto_approve_threshold": 10,
+      "max_jit_ttl_seconds": 3600
+    },
+    "senior_dev": {
+      "allowed_actions": ["SELECT", "INSERT", "UPDATE", "DELETE"],
+      "require_approval_actions": ["DDL"],
+      "auto_approve_threshold": 50,
+      "max_jit_ttl_seconds": 28800
+    },
+    "admin": {
+      "allowed_actions": ["SELECT", "INSERT", "UPDATE", "DELETE", "DDL"],
+      "auto_approve_threshold": 100,
+      "max_jit_ttl_seconds": 28800
+    }
+  },
+  "users": {
+    "readonly_user": "read_only",
+    "dev1": "junior_dev",
+    "dev2": "junior_dev",
+    "lead_dev": "senior_dev",
+    "dba": "admin"
+  },
+  "default_role": "junior_dev",
+  "rules": [
+    {
+      "description": "Block DDL on production tables",
+      "match": {"action": "DDL", "query_contains": ["users", "orders", "payments"]},
+      "decision": "deny"
+    },
+    {
+      "description": "Require approval for bulk deletes",
+      "match": {"action": "DELETE", "query_not_contains": ["WHERE"]},
+      "decision": "require_human"
+    }
+  ]
+}

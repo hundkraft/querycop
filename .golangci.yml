@@ -1,0 +1,43 @@
+version: "2"
+
+# Keep the Go version in sync with go.mod. CI and `make lint` scope linting to
+# ./cmd/... ./pkg/... so the landing-page submodule and internal planning docs
+# do not enter the production Go surface.
+run:
+  go: "1.25"
+
+# Keep the enabled set deliberately small. govet + staticcheck + ineffassign
+# catch real defects without forcing broad style churn across old proxy code.
+linters:
+  default: none
+  enable:
+    - govet
+    - ineffassign
+    - misspell
+    - staticcheck
+    - unconvert
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - linters:
+          - unconvert
+        path: _test\.go
+    paths:
+      - landing-page
+      - internal documentation
+      - .agents
+      - third_party$
+      - builtin$
+      - examples$
+formatters:
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$

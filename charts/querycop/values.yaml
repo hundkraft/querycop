@@ -1,0 +1,152 @@
+# Querycop Helm Chart - Default Values
+
+replicaCount: 1
+
+# Resource naming. Leave both unset for new installs — resource names
+# default to "<release>-querycop" and the selector label to
+# "app: querycop". EXISTING releases that were installed under the old
+# chart name (queryguard) MUST set nameOverride: queryguard before
+# `helm upgrade`, otherwise the rename changes the Deployment selector
+# (which is immutable) and Kubernetes rejects the upgrade. See
+# docs/configuration.md §9.4.
+nameOverride: ""
+fullnameOverride: ""
+
+image:
+  # The published image is "querycop" (see internal documentation project_name
+  # and the CI docker build). The chart default must match.
+  repository: querycop
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Pull secrets for private registries (optional). Standard Helm idiom:
+#   imagePullSecrets:
+#     - name: my-pull-secret
+imagePullSecrets: []
+
+# Pro license token (optional). Provide EITHER value or existingSecret.
+# value: inline token (goes into a chart-managed Secret).
+# existingSecret/existingSecretKey: reference a pre-created Secret instead.
+license:
+  value: ""
+  existingSecret: ""
+  existingSecretKey: "license"
+
+# Database backend
+backend:
+  host: postgres
+  port: 5432
+  dbType: postgresql  # postgresql or mysql
+
+# Proxy settings
+proxy:
+  listenPort: 5432
+  approvalTimeout: 30
+  rateLimit: 100
+  rateBurst: 200
+
+# Admin API
+api:
+  port: 8080
+  adminApiKey: ""  # Required for production
+  corsOrigin: ""
+  externalUrl: ""  # e.g., https://querycop.example.com:8080
+
+# AI provider
+ai:
+  provider: ""     # openai / anthropic / gemini / ollama
+  apiKey: ""
+  endpoint: ""
+  # Custom model name. Honored only on Pro/Enterprise (advanced AI
+  # provider config); ignored (provider default model used) on Community.
+  model: ""
+  # Custom system prompt for risk scoring. Honored only on Pro/Enterprise
+  # (custom AI prompt); ignored (default prompt used) on Community.
+  systemPrompt: ""
+
+# TLS
+tls:
+  enabled: false
+  certSecret: ""   # Secret containing tls.crt and tls.key
+  proxyTls: false
+
+# OIDC SSO
+oidc:
+  enabled: false
+  issuer: ""
+  clientId: ""
+  clientSecret: ""
+  redirectUri: ""
+  roleClaim: groups
+
+# Redis clustering
+cluster:
+  mode: memory     # memory or redis
+  redis:
+    addr: ""
+    password: ""
+    db: 0
+    # Matches the documented code default (docs/configuration.md §9.1).
+    # Deploys with existing "queryguard:*" Redis keys from before the
+    # rebrand must set this to "queryguard" during transition; see
+    # docs/configuration.md §9.4.
+    keyPrefix: querycop
+
+# Break-Glass
+breakGlass:
+  maxTtl: 3600
+  token: ""
+
+# Audit / Session persistence
+persistence:
+  auditFile: /data/audit.jsonl
+  sessionFile: /data/sessions.jsonl
+  sessionMax: 1000
+  volumeSize: 1Gi
+  # Retention window override in days (Enterprise, audit retention
+  # controls). Unset → license limit applies (Pro prunes at 30 days).
+  # "0" = never prune (Enterprise opt-out). Ignored on non-Enterprise
+  # tiers (license limit applies instead).
+  auditRetentionDays: ""
+
+# Billing
+billing:
+  provider: none   # none / log / stripe
+  stripeApiKey: ""
+  stripMeterId: ""
+  customerId: default
+
+# Slack
+slack:
+  webhookUrl: ""
+  mode: webhook    # webhook or interactive
+  signingSecret: ""
+
+# Masking
+masking:
+  file: ""         # Path to masking config JSON
+
+# RBAC
+rbac:
+  policyFile: ""   # Path to policy JSON
+
+# Resources
+resources:
+  limits:
+    cpu: 500m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Service
+service:
+  type: ClusterIP
+  proxyPort: 5432
+  apiPort: 8080
+
+# Health checks
+healthcheck:
+  enabled: true
+  initialDelaySeconds: 5
+  periodSeconds: 10

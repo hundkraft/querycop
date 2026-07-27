@@ -1,0 +1,27 @@
+{
+  "rules": [
+    {
+      "table": "users",
+      "column": "email",
+      "mask_type": "partial",
+      "apply_to": ["junior_dev", "read_only"]
+    },
+    {
+      "table": "users",
+      "column": "password_hash",
+      "mask_type": "full"
+    },
+    {
+      "table": "payments",
+      "column": "card_number",
+      "mask_type": "partial",
+      "exempt_from": ["admin"]
+    },
+    {
+      "table": "",
+      "column": "ssn",
+      "mask_type": "hash",
+      "apply_to": ["junior_dev"]
+    }
+  ]
+}

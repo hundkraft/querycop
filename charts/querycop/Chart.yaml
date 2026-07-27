@@ -1,0 +1,6 @@
+apiVersion: v2
+name: querycop
+description: AI-Powered Database Firewall
+type: application
+version: 0.2.0
+appVersion: "0.1.0"
